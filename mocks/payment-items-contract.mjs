@@ -6,20 +6,38 @@ export const ALL_ITEMS = buildPaymentItems();
 
 const PAGE_SIZE_MAX = 100;
 
+/**
+ * 逾期判定的「今天」：Asia/Shanghai 自然日（YYYY-MM-DD）。
+ * 与前端 src/pages/finance/receivables/quickFilters.ts 的 todayInShanghai 是同一套取值逻辑，
+ * 服务端在处理请求时取一次，前端在渲染时取一次，二者同源，不存在前端本地时间与服务端时间的竞态。
+ */
+export function todayInShanghai(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(now);
+  const pick = (type) => parts.find((p) => p.type === type)?.value ?? "";
+  return pick("year") + "-" + pick("month") + "-" + pick("day");
+}
+
 export function findAccount(token) {
   if (!token) return null;
   const raw = token.startsWith("Bearer ") ? token.slice(7).trim() : token.trim();
   return ACCOUNTS.find((a) => a.token === raw) ?? null;
 }
 
-export function toAuthContext(account) {
+export function toAuthContext(account, now = new Date()) {
   return {
     account_id: account.account_id,
     display_name: account.display_name,
     role: account.role,
     advisor_ids: account.advisor_ids.slice(),
     this_week_from: JOB_THIS_WEEK.from,
-    this_week_to: JOB_THIS_WEEK.to
+    this_week_to: JOB_THIS_WEEK.to,
+    // 逾期边界日：服务端统一时钟给出的「今天」，逾期 = 到期日早于它。
+    overdue_before: todayInShanghai(now)
   };
 }
 
@@ -76,7 +94,10 @@ export function parseQuery(query, ctx) {
     q.due_from = ctx.this_week_from;
     q.due_to = ctx.this_week_to;
   } else if (quick === "overdue") {
-    q.status = "overdue";
+    // 逾期 = 到期日早于今天（上海自然日）且未清额大于 0，与 status 字段无关。
+    // 今天由服务端统一时钟 todayInShanghai 提供，不采用客户端传入的 today，避免前后端取值竞态。
+    q.overdue_before = ctx.overdue_before;
+    q.received_lt_outstanding = true;
   } else if (quick === "paid_uninvoiced") {
     q.received_gt = 1;
     q.invoice_status = "uninvoiced";
@@ -100,6 +121,9 @@ export function applyFilter(items, q) {
     if (q.sales_advisor_id && i.sales_advisor_id !== q.sales_advisor_id) return false;
     if (q.floor && i.floor !== q.floor) return false;
     if (q.received_gt !== undefined && !(i.received_amount > q.received_gt)) return false;
+    // 逾期：到期日早于 overdue_before 且已收小于应收（未清额大于 0）
+    if (q.overdue_before && !(i.due_date < q.overdue_before)) return false;
+    if (q.received_lt_outstanding && !(i.received_amount < i.receivable_amount)) return false;
     return true;
   });
 }

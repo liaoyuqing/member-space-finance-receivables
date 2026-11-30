@@ -32,7 +32,9 @@ mock 开关：默认 `VITE_USE_MOCK=1`，接口走浏览器内的同口径 mock�
 | `src/pages/finance/receivables/export.ts` | xlsx 导出与审计上报 |
 | `src/mocks/data/payment-items.json` | 180 条虚构数据（100 家企业），页面 mock 与 mock 接口共用 |
 | `mocks/payment-items-contract.mjs` | `GET /api/finance/payment-items` 的鉴权、数据范围、过滤、合计、分页实现 |
+| `mocks/payment-items-contract.d.mts` | 上一行纯 JavaScript 契约的 TypeScript 声明 |
 | `mocks/server.mjs` | 独立 mock 服务（接口 + 静态页面） |
+| `scripts/repro-quick-filters.mjs` | 三快捷筛选的离线复现脚本：直接读 mock 数据算条数与首行 |
 | `tests/` | 单元、组件、接口联调与证据生成用例 |
 
 ## 接口对接点
@@ -51,12 +53,16 @@ mock 开关：默认 `VITE_USE_MOCK=1`，接口走浏览器内的同口径 mock�
 - 基准日 2026-11-30：本周为 2026-11-30（周一）至 2026-12-06（周日）。
 - 三个快捷项：`due_this_week` 到期日落在本周；`overdue` **到期日早于今天（Asia/Shanghai 自然日）且未清额大于 0，不读 `status` 字段**（`status=overdue` 只是展示标签）；`paid_uninvoiced` 已收大于 0 且未开票。
 - 逾期口径的边界用例见 `tests/receivables/overdue-rule.spec.ts`：`due_date` 已过但 `status` 仍为 `unpaid` 的分期必须被「已逾期」选中。
+- 逾期口径在服务端契约 `mocks/payment-items-contract.mjs` 与前端展示镜像 `quickFilters.ts` 完全同源：两边都用
+  `todayInShanghai()` 取 Asia/Shanghai 自然日，服务端把 `quick=overdue` 折算成「到期日早于 `overdue_before` 且已收小于应收」，
+  不读客户端传入的 `today`，因此不存在前端本地时间与服务端时间的竞态。离线复现见 `scripts/repro-quick-filters.mjs`。
 - 导出明细表「应收台账」严格是 1 行表头 + N 行数据；合计另放「合计」工作表，便于对账。
 
 ## 证据
 
 `docs/` 下保存真实执行输出：`docs/checks/quick-filter.log`、`docs/checks/export-rows.txt`、`docs/checks/data-scope.log`、
-`docs/checks/shot-raw.json`（截图读回的原始值）、`docs/checks/repo-public.log`（仓库匿名可读核验）、`docs/screenshots/`、`docs/test-report.md`。
+`docs/checks/repro.log`（离线复现脚本输出）、`docs/checks/shot-raw.json`（截图读回的原始值）、
+`docs/checks/repo-public.log`（仓库匿名可读核验）、`docs/screenshots/`、`docs/test-report.md`。
 
 ## 离线复现步骤（从零到全部证据，严格按顺序）
 
@@ -67,6 +73,7 @@ npm run build                              # 类型检查 + 生产构建
 npm test                                   # 纯逻辑 / 组件 / 接口联调单测，不需要浏览器
 node scripts/shot-quick-filters.mjs        # 起 vite preview → 逐项点击 → 截图 → 写 docs/checks/shot-raw.json
 node scripts/check-quick-filters.mjs       # 只读 shot-raw.json 与 mock 数据 → 写 docs/checks/quick-filter.log
+node scripts/repro-quick-filters.mjs       # 自包含离线复现三快捷筛选 → 写 docs/checks/repro.log
 npm run check:export                       # 走页面同一个导出函数 → 写 docs/checks/export-rows.txt
 node scripts/verify-repo-public.mjs --out docs/checks/repo-public.log   # 匿名只读 GET，自证仓库公开可读
 ```

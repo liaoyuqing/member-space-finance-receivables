@@ -1,0 +1,20 @@
+﻿# 仓库公开可读性匿名核验（无令牌、只带 User-Agent）
+# repo=liaoyuqing/member-space-finance-receivables-docs ref=main
+# started=2026-11-30T20:36:42.330Z finished=2026-11-30T20:36:44.463Z
+# 重试策略：网络错误 / 5xx / 403 / 429 最多 5 次，间隔 10000ms；404 等确定性结果不重试
+check|http_status|attempts|verdict|detail|url
+web_repo|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs
+git_refs|200|1|PASS|refs_advertised|https://github.com/liaoyuqing/member-space-finance-receivables-docs.git/info/refs?service=git-upload-pack
+web_tree|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/tree/main
+api_repo|200|1|PASS|private=false default_branch=main|https://api.github.com/repos/liaoyuqing/member-space-finance-receivables-docs
+api_contents|200|1|PASS|entries=19|https://api.github.com/repos/liaoyuqing/member-space-finance-receivables-docs/contents
+web_file:README.md|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/README.md
+web_file:package.json|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/package.json
+web_file:src/pages/finance/receivables/quickFilters.ts|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/src/pages/finance/receivables/quickFilters.ts
+web_file:src/pages/finance/receivables/summary.ts|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/src/pages/finance/receivables/summary.ts
+web_file:src/mocks/data/payment-items.json|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/src/mocks/data/payment-items.json
+web_file:scripts/shot-quick-filters.mjs|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/scripts/shot-quick-filters.mjs
+web_file:scripts/check-quick-filters.mjs|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/scripts/check-quick-filters.mjs
+web_file:mocks/payment-items-contract.mjs|200|1|PASS|public_page|https://github.com/liaoyuqing/member-space-finance-receivables-docs/blob/main/mocks/payment-items-contract.mjs
+# summary|total=13|pass=13|fail=0
+# all_pass|true

@@ -12,7 +12,15 @@ import {
   type ThisWeekRange
 } from "../../src/pages/finance/receivables/quickFilters";
 import { mockPaymentItems } from "../../src/mocks/paymentItemsMock";
-
+import { MOCK_ALL_ITEMS } from "../../src/mocks/data";
+import {
+  ALL_ITEMS,
+  applyFilter,
+  findAccount,
+  handlePaymentItems,
+  parseQuery,
+  toAuthContext
+} from "../../mocks/payment-items-contract.mjs";
 const WEEK: ThisWeekRange = { from: "2026-11-30", to: "2026-12-06" };
 const TODAY = "2026-11-30";
 
@@ -96,5 +104,45 @@ describe("已逾期口径：到期日与未清额判定", () => {
     expect(todayInShanghai(new Date("2026-11-30T16:30:00Z"))).toBe("2026-12-01");
     // UTC 2026-11-30 15:59 = 上海 2026-11-30 23:59
     expect(todayInShanghai(new Date("2026-11-30T15:59:00Z"))).toBe("2026-11-30");
+  });
+});
+
+describe("服务端契约：quick=overdue 折算与过滤口径", () => {
+  // 固定基准时刻：上海 2026-11-30 10:00，使服务端 overdue_before 确定为 2026-11-30。
+  const CTX = toAuthContext(findAccount("mock-finance-01")!, new Date("2026-11-30T02:00:00Z"));
+
+  it("parseQuery 把 quick=overdue 折成 overdue_before 与 received_lt_outstanding，不读 status", () => {
+    const q = parseQuery(new URLSearchParams({ quick: "overdue", page: "1", page_size: "100" }), CTX);
+    expect(q.status).toBeUndefined();
+    expect(q.received_lt_outstanding).toBe(true);
+    expect(q.overdue_before).toBe("2026-11-30");
+  });
+
+  it("applyFilter 按到期日早于今天且已收小于应收过滤，结果与前端纯函数同日口径完全一致", () => {
+    const q = parseQuery(new URLSearchParams({ quick: "overdue", page: "1", page_size: "100" }), CTX);
+    const filtered = applyFilter(ALL_ITEMS, q);
+    expect(filtered.length).toBe(4);
+    const overdueBefore = q.overdue_before!;
+    expect(filtered.every((i) => i.due_date < overdueBefore && i.received_amount < i.receivable_amount)).toBe(true);
+    const clientRows = applyQuickFilter(MOCK_ALL_ITEMS, "overdue", WEEK, overdueBefore);
+    expect(filtered.map((i) => i.id).sort()).toEqual(clientRows.map((r) => r.id).sort());
+  });
+
+  it("handlePaymentItems 端到端：quick=overdue 的 total 与前端同口径一致", () => {
+    const res = handlePaymentItems(new URLSearchParams({ quick: "overdue", page: "1", page_size: "100" }), "mock-finance-01");
+    if (res.status !== 200 || !("items" in res.body)) throw new Error("契约请求失败");
+    const today = todayInShanghai();
+    const expected = ALL_ITEMS.filter((i) => i.due_date < today && i.received_amount < i.receivable_amount);
+    expect(res.body.total).toBe(expected.length);
+    expect(res.body.items.every((i) => i.due_date < today && i.received_amount < i.receivable_amount)).toBe(true);
+  });
+
+  it("quick=due_this_week 与 paid_uninvoiced 的折算不受本次改动影响", () => {
+    const weekQ = parseQuery(new URLSearchParams({ quick: "due_this_week" }), CTX);
+    expect(weekQ.due_from).toBe("2026-11-30");
+    expect(weekQ.due_to).toBe("2026-12-06");
+    const paidQ = parseQuery(new URLSearchParams({ quick: "paid_uninvoiced" }), CTX);
+    expect(paidQ.received_gt).toBe(1);
+    expect(paidQ.invoice_status).toBe("uninvoiced");
   });
 });
