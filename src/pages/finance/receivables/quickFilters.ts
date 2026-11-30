@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import type { PaymentItem, QuickFilterKey } from "../../../types";
+import { outstandingOf } from "./summary.ts";
 
 export interface QuickFilterMeta {
   key: QuickFilterKey;
@@ -23,6 +24,7 @@ export const QUICK_FILTERS: readonly QuickFilterMeta[] = [
   {
     key: "overdue",
     label: "已逾期",
+    // status=overdue 只是这批数据的标签，不是判定条件；真实口径见 applyQuickFilter
     describe: () => ({ status: "overdue" })
   },
   {
@@ -55,17 +57,40 @@ export function thisWeekRange(now: dayjs.Dayjs): ThisWeekRange {
   return { from: monday.format("YYYY-MM-DD"), to: sunday.format("YYYY-MM-DD") };
 }
 
+
+/** 逾期判定用的自然日：Asia/Shanghai 日历日，格式 YYYY-MM-DD。
+ *  逾期按「到期日 < 今天 且 未清额 > 0」判定，不看 status 字段：
+ *  status=overdue 只是一个可被人工修正的展示标签，而逾期是日期与钱的事实；
+ *  一条 due_date 已过但 status 仍是 unpaid/partial 的分期同样是逾期。
+ *  未清额 = max(应收 - 已收, 0)，与合计条、导出用的是同一口径（summary.ts 的 outstandingOf）。
+ */
+export function overdueIsOf(item: PaymentItem, today: string): boolean {
+  return item.due_date < today && outstandingOf(item) > 0;
+}
+
+export function todayInShanghai(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(now);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return pick("year") + "-" + pick("month") + "-" + pick("day");
+}
+
 export function applyQuickFilter(
   rows: readonly PaymentItem[],
   key: QuickFilterKey | "",
-  range: ThisWeekRange
+  range: ThisWeekRange,
+  today: string
 ): PaymentItem[] {
   if (!key) return rows.slice();
   if (key === "due_this_week") {
     return rows.filter((r) => r.due_date >= range.from && !(r.due_date > range.to));
   }
   if (key === "overdue") {
-    return rows.filter((r) => r.status === "overdue");
+    return rows.filter((r) => overdueIsOf(r, today));
   }
   return rows.filter((r) => r.received_amount > 0 && r.invoice_status === "uninvoiced");
 }

@@ -6,6 +6,9 @@ import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { preview } from "vite";
 import { previewConfig, SHOT_HOST, SHOT_PORT } from "../playwright.config.ts";
+// 用 tsx 加载 TypeScript 源码，取与页面完全同一份「上海自然日」函数
+import { tsImport } from "tsx/esm/api";
+const { todayInShanghai } = await tsImport("../src/pages/finance/receivables/quickFilters.ts", import.meta.url);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, "..");
@@ -66,7 +69,8 @@ async function readState(page) {
         received_amount: summary("received_amount"),
         outstanding_amount: summary("outstanding_amount")
       },
-      activeQuick: document.querySelector("[data-active-quick]")?.getAttribute("data-active-quick") ?? ""
+      activeQuick: document.querySelector("[data-active-quick]")?.getAttribute("data-active-quick") ?? "",
+      today: document.querySelector("[data-today]")?.getAttribute("data-today") ?? ""
     };
   });
 }
@@ -74,6 +78,7 @@ async function readState(page) {
 const server = await preview({ ...previewConfig, configFile: false, root: APP, logLevel: "silent" });
 const url = "http://" + SHOT_HOST + ":" + String(SHOT_PORT) + "/finance/receivables";
 const executablePath = findChromium();
+const today = todayInShanghai();
 const browser = await chromium.launch({ executablePath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1680, height: 980 }, locale: "zh-CN", timezoneId: "Asia/Shanghai" });
 const result = [];
@@ -87,6 +92,8 @@ try {
       meta.key
     );
     await page.waitForSelector('[data-testid="receivable-table"][data-total]');
+    // 等页面的 data-today 与脚本侧算出的自然日一致，保证「已逾期」用的是同一天
+    await page.waitForFunction((t) => document.querySelector("[data-today]")?.getAttribute("data-today") === t, today);
     await page.waitForTimeout(150);
     const state = await readState(page);
     await page.screenshot({ path: join(SHOTS, meta.file), fullPage: true });
@@ -96,6 +103,7 @@ try {
   await browser.close();
   await new Promise((r) => server.httpServer.close(r));
 }
-writeFileSync(join(CHECKS, "shot-raw.json"), "\uFEFF" + JSON.stringify(result, null, 2) + "\n", "utf8");
+writeFileSync(join(CHECKS, "shot-raw.json"), "\uFEFF" + JSON.stringify({ today, shots: result }, null, 2) + "\n", "utf8");
 process.stdout.write("screenshots done\n");
+process.stdout.write("today " + today + "\n");
 process.stdout.write(JSON.stringify(result.map((r) => ({ key: r.key, total: r.total, rows: r.renderedRows })), null, 0) + "\n");

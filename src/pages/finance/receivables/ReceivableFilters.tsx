@@ -56,7 +56,6 @@ export function activeFilterCount(form: FilterForm): number {
 /** 到期日范围、状态、费用类型、开票状态、企业、招商顾问、楼层 七项筛选。 */
 export function ReceivableFilters({ value, quick, onChange, onReset }: ReceivableFiltersProps) {
   const patch = (part: Partial<FilterForm>) => onChange({ ...value, ...part });
-  const quickLocked = quick === "overdue" || quick === "paid_uninvoiced";
   return (
     <div className="receivable-filters" data-testid="receivable-filters" data-active-filter-count={activeFilterCount(value)}>
       <div className="filter-field" data-filter-field="due_range">
@@ -74,10 +73,10 @@ export function ReceivableFilters({ value, quick, onChange, onReset }: Receivabl
       <div className="filter-field" data-filter-field="status">
         <span className="filter-field__label">状态</span>
         <Select
-          value={quickLocked ? "overdue" : value.status}
-          options={quick === "overdue" ? [STATUS_OPTIONS[3]] : STATUS_OPTIONS}
+          value={value.status}
+          // 「已逾期」按到期日与未清额判定，与 status 无关，因此这里不禁用也不改写状态条件
+          options={STATUS_OPTIONS}
           clearable
-          disabled={quick === "overdue"}
           onChange={(v) => patch({ status: (v as PaymentItemStatus | undefined) ?? "" })}
         />
       </div>

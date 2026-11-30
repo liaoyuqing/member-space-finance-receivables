@@ -15,11 +15,14 @@ import { STATUS_LABEL, INVOICE_STATUS_LABEL } from "../../src/constants/labels";
 
 const ALL = items as PaymentItem[];
 const WEEK = { from: "2026-11-30", to: "2026-12-06" };
+/** 逾期口径的「今天」，与 mock 数据基准日一致 */
+const TODAY = "2026-11-30";
 
 function expectedRows(quick: "due_this_week" | "overdue" | "paid_uninvoiced"): PaymentItem[] {
   const rows = ALL.filter((i) => {
     if (quick === "due_this_week") return i.due_date >= WEEK.from && i.due_date <= WEEK.to;
-    if (quick === "overdue") return i.status === "overdue";
+    // 逾期按到期日与未清额判定，不看 status
+    if (quick === "overdue") return i.due_date < TODAY && Math.max(0, i.receivable_amount - i.received_amount) > 0;
     return i.received_amount > 0 && i.invoice_status === "uninvoiced";
   });
   return rows.sort((a, b) => (a.due_date !== b.due_date ? (a.due_date < b.due_date ? 1 : -1) : a.id < b.id ? -1 : 1));

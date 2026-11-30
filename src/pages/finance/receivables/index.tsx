@@ -11,7 +11,7 @@ import { INITIAL_STATE, toQuery, type PageState } from "./receivableState";
 import { downloadBuffer, exportPaymentItems } from "./export";
 import { isMockMode } from "./api";
 import { DEMO_ACCOUNTS, DEFAULT_TOKEN } from "../../../mocks/accounts";
-import { QUICK_FILTERS } from "./quickFilters";
+import { QUICK_FILTERS, todayInShanghai } from "./quickFilters";
 
 const EMPTY_SUMMARY: PaymentItemSummary = {
   receivable_amount: 0,
@@ -31,7 +31,9 @@ export function ReceivablesPage({ token = DEFAULT_TOKEN, onTokenChange }: Receiv
   const navigate = useNavigate();
   const [state, setState] = useState<PageState>(INITIAL_STATE);
   const [exporting, setExporting] = useState(false);
-  const query = useMemo(() => toQuery(state), [state]);
+  // 逾期口径的「今天」按 Asia/Shanghai 自然日取，页面渲染期间保持不变
+  const today = useMemo(() => todayInShanghai(), []);
+  const query = useMemo(() => toQuery(state, today), [state, today]);
   const { data, isFetching, error } = usePaymentItems(query, token);
 
   const summary: PaymentItemSummary = data?.summary ?? EMPTY_SUMMARY;
@@ -76,7 +78,7 @@ export function ReceivablesPage({ token = DEFAULT_TOKEN, onTokenChange }: Receiv
   }, [query, token]);
 
   return (
-    <div className="receivables-page" data-testid="receivables-page" data-quick={state.quick || "all"}>
+    <div className="receivables-page" data-testid="receivables-page" data-quick={state.quick || "all"} data-today={today}>
       <header className="page-header">
         <div>
           <h1 className="page-title">应收台账</h1>

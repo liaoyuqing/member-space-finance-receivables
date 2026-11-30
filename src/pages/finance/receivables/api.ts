@@ -22,6 +22,7 @@ export function toSearchParams(query: Partial<PaymentItemQuery>): URLSearchParam
   put("sales_advisor_id", query.sales_advisor_id);
   put("floor", query.floor);
   put("quick", query.quick);
+  put("today", query.today);
   put("sort_field", query.sort_field);
   put("sort_order", query.sort_order);
   put("page", query.page);

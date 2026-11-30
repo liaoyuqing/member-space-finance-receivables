@@ -70,6 +70,8 @@ export interface PaymentItemQuery {
   sales_advisor_id?: string;
   floor?: string;
   quick?: QuickFilterKey | "";
+  /** 逾期口径的自然日（Asia/Shanghai，YYYY-MM-DD）；只在 quick=overdue 时传 */
+  today?: string;
   sort_field?: SortField;
   sort_order?: "asc" | "desc";
   page: number;

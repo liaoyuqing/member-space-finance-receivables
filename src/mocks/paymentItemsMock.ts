@@ -1,7 +1,7 @@
 import type { PaymentItem, PaymentItemListResult } from "../types";
 import { findAccount, toAuthContext, type DemoAccount } from "./accounts";
 import { MOCK_ALL_ITEMS } from "./data";
-import { applyQuickFilter, type ThisWeekRange } from "../pages/finance/receivables/quickFilters";
+import { applyQuickFilter, todayInShanghai, type ThisWeekRange } from "../pages/finance/receivables/quickFilters";
 import { summarize } from "../pages/finance/receivables/summary";
 import type { PaymentItemQuery } from "../types";
 
@@ -21,10 +21,12 @@ export function applyDataScope(items: readonly PaymentItem[], account: DemoAccou
 export function filterItems(
   items: readonly PaymentItem[],
   query: Partial<PaymentItemQuery>,
-  week: ThisWeekRange
+  week: ThisWeekRange,
+  today: string = query.today ?? todayInShanghai()
 ): PaymentItem[] {
   const quick = query.quick ?? "";
-  const base = applyQuickFilter(items, quick, week);
+  // 「已逾期」按到期日与未清额判定，不读 status；其余快捷项口径不变
+  const base = applyQuickFilter(items, quick, week, today);
   return base.filter((i) => {
     if (query.due_from && !(i.due_date >= query.due_from)) return false;
     if (query.due_to && !(i.due_date <= query.due_to)) return false;

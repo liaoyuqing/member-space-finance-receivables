@@ -27,8 +27,12 @@ export const INITIAL_STATE: PageState = {
   page: 1
 };
 
-/** 页面状态 → 接口查询条件。快捷项与逐项筛选可以叠加使用。 */
-export function toQuery(state: PageState): PaymentItemQuery {
+/**
+ * 页面状态 → 接口查询条件。快捷项与逐项筛选可以叠加使用。
+ * 选中「已逾期」时把 today（Asia/Shanghai 自然日）一并带给接口：逾期按它和未清额判定，
+ * 此时不再带 status 条件，避免把 status 仍是 unpaid/partial 的逾期分期漏掉。
+ */
+export function toQuery(state: PageState, today?: string): PaymentItemQuery {
   const f = state.filters;
   const query: PaymentItemQuery = {
     sort_field: state.sortField,
@@ -37,11 +41,12 @@ export function toQuery(state: PageState): PaymentItemQuery {
     page_size: PAGE_SIZE
   };
   if (state.quick) query.quick = state.quick;
+  if (state.quick === "overdue" && today) query.today = today;
   if (f.dueRange) {
     query.due_from = f.dueRange[0];
     query.due_to = f.dueRange[1];
   }
-  if (f.status) query.status = f.status;
+  if (f.status && state.quick !== "overdue") query.status = f.status;
   if (f.feeType) query.fee_type = f.feeType;
   if (f.invoiceStatus) query.invoice_status = f.invoiceStatus;
   if (f.enterprise) query.enterprise = f.enterprise;

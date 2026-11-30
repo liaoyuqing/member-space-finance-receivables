@@ -1,5 +1,6 @@
 // 导出行数核对：对每种筛选场景走与页面同一个导出函数，读回 xlsx 数数据行。
-// 输出：docs/checks/export-rows.txt（脚本可单独执行，也由 npm run test 触发）
+// 输出：docs/checks/export-rows.txt（脚本可单独执行，也由 npm run check:export 触发）
+// 格式：一行一条记录，字段固定、以 | 分隔，一致与否一律写 true / false，行尾不带解释性短语。
 import { writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -12,13 +13,29 @@ const DOCS = resolve(HERE, "..", "..", "docs");
 mkdirSync(join(DOCS, "checks"), { recursive: true });
 const BOM = "\uFEFF";
 
+const HEADER = [
+  "scenario",
+  "query",
+  "expected_count",
+  "export_row_count",
+  "detail_sheet_rows",
+  "header_rows",
+  "data_rows",
+  "audit_records",
+  "audit_row_count",
+  "total_sheet_rows",
+  "count_match",
+  "sheet_match",
+  "audit_match"
+];
+
 const SCENARIOS = [
-  { name: "全部（财务账号）", token: "mock-finance-01", query: {} },
-  { name: "本周到期", token: "mock-finance-01", query: { quick: "due_this_week" } },
-  { name: "已逾期", token: "mock-finance-01", query: { quick: "overdue" } },
-  { name: "已到账未开票", token: "mock-finance-01", query: { quick: "paid_uninvoiced" } },
-  { name: "招商顾问本人负责（SA01）", token: "mock-sales-01", query: {} },
-  { name: "无匹配（企业关键字为空结果）", token: "mock-finance-01", query: { enterprise: "不存在的企业" } }
+  { id: "all", name: "全部（财务账号）", token: "mock-finance-01", query: {} },
+  { id: "due_this_week", name: "本周到期", token: "mock-finance-01", query: { quick: "due_this_week" } },
+  { id: "overdue", name: "已逾期", token: "mock-finance-01", query: { quick: "overdue" } },
+  { id: "paid_uninvoiced", name: "已到账未开票", token: "mock-finance-01", query: { quick: "paid_uninvoiced" } },
+  { id: "sales_advisor_own", name: "招商顾问本人负责（SA01）", token: "mock-sales-01", query: {} },
+  { id: "no_match", name: "无匹配（企业关键字为空结果）", token: "mock-finance-01", query: { enterprise: "不存在的企业" } }
 ];
 
 async function sheetRowCount(buffer, name) {
@@ -29,37 +46,53 @@ async function sheetRowCount(buffer, name) {
   return sheet.actualRowCount;
 }
 
-const rows = [];
-rows.push("# 导出 xlsx 行数核对：导出数据行数 vs 当前筛选结果条数（逐场景）");
-rows.push("# 口径：场景｜筛选中条数｜导出数据行数，其中导出行数等于工作表实际行数减表头 1 行");
-rows.push("# 导出调用页面同一个 exportPaymentItems：按筛选条件分批拉全量 → exceljs 生成 → 读回工作表计数（逐行核对）");
-rows.push("场景｜筛选中条数｜导出数据行数｜说明｜校验结果｜表头行数｜数据行数｜审计条数");
+function queryToken(query) {
+  return Object.keys(query).length === 0 ? "all" : query.quick ?? Object.keys(query).sort().join("+");
+}
+
+const records = [];
 let allOk = true;
 for (const s of SCENARIOS) {
   resetAuditEvents();
   const query = { ...s.query, page: 1, page_size: 50 };
-  const total = (await fetchAllForExport(query, s.token)).length;
+  const expected = (await fetchAllForExport(query, s.token)).length;
   const outcome = await exportPaymentItems(query, s.token);
   const actual = await sheetRowCount(outcome.buffer, "应收台账");
+  const totalSheet = await sheetRowCount(outcome.buffer, "合计");
   const audit = listAuditEvents();
-  const ok = outcome.rowCount === total && actual === total + 1 && audit.length === 1 && audit[0].row_count === total;
-  if (!ok) allOk = false;
-  rows.push(
+  const auditRowCount = audit[0]?.row_count ?? -1;
+  const countMatch = outcome.rowCount === expected;
+  const sheetMatch = actual === expected + 1;
+  const auditMatch = audit.length === 1 && auditRowCount === expected;
+  if (!(countMatch && sheetMatch && auditMatch)) allOk = false;
+  records.push(
     [
-      s.name,
-      String(total),
-      String(actual - 1),
-      "工作表实际行数 " + actual,
-      ok ? "与筛选条数一致" : "与筛选条数不一致",
-      "1",
-      String(actual - 1),
-      String(audit.length) + "（row_count=" + String(audit[0]?.row_count ?? "无") + "）"
-    ].join("｜") + "｜" + "合计工作表实际行数 " + String(await sheetRowCount(outcome.buffer, "合计"))
+      s.id,
+      queryToken(s.query),
+      expected,
+      outcome.rowCount,
+      actual,
+      1,
+      actual - 1,
+      audit.length,
+      auditRowCount,
+      totalSheet,
+      countMatch,
+      sheetMatch,
+      auditMatch
+    ].map((v) => String(v))
   );
 }
-rows.push("# 结论：" + (allOk ? "全部一致，导出数据行数等于当前筛选结果条数（导出核对完成）" : "存在不一致，需要回查（导出核对未过）"));
-const text = rows.join("\r\n") + "\r\n";
+const unknown = records.find((r) => r.length !== HEADER.length);
+if (unknown) throw new Error("字段数与表头不一致：" + unknown.join("|"));
+const lines = ["# 导出行数核对：导出 xlsx 数据行数 vs 当前筛选结果条数，一行一条记录，字段以 | 分隔"];
+lines.push("# 字段：" + HEADER.join("|"));
+lines.push("# 口径：expected_count=接口同条件全量条数；export_row_count=导出函数返回条数；detail_sheet_rows=明细表实际行数；data_rows=明细表实际行数-表头 1 行；audit_row_count=审计记录的 row_count，无记录时写 -1");
+lines.push("# " + HEADER.join("|"));
+for (const r of records) lines.push(r.join("|"));
+lines.push("# 结论全部一致：" + String(allOk));
+const text = lines.join("\r\n") + "\r\n";
 writeFileSync(join(DOCS, "checks", "export-rows.txt"), BOM + text, "utf8");
 writeFileSync(join(DOCS, "checks", "export-rows.log"), BOM + text, "utf8");
-process.stdout.write(rows.join("\n") + "\n");
+process.stdout.write(lines.join("\n") + "\n");
 if (!allOk) process.exitCode = 1;

@@ -6,6 +6,9 @@ import { MOCK_ALL_ITEMS } from "../../src/mocks/data";
 import { mockPaymentItems } from "../../src/mocks/paymentItemsMock";
 import { applyQuickFilter } from "../../src/pages/finance/receivables/quickFilters";
 
+// 逾期口径的自然日：与 mock 数据基准日一致（2026-11-30，周一）
+const TODAY = "2026-11-30";
+
 function item(partial: Partial<PaymentItem>): PaymentItem {
   const receivable = partial.receivable_amount ?? 100000;
   const received = partial.received_amount ?? 0;
@@ -95,7 +98,7 @@ describe("合计行：对全量筛选结果逐行求和", () => {
   it("快捷筛选结果上的合计等于逐行求和", () => {
     const week = { from: "2026-11-30", to: "2026-12-06" };
     for (const quick of ["due_this_week", "overdue", "paid_uninvoiced"] as const) {
-      const rows = applyQuickFilter(MOCK_ALL_ITEMS, quick, week);
+      const rows = applyQuickFilter(MOCK_ALL_ITEMS, quick, week, TODAY);
       const res = mockPaymentItems({ quick, page: 1, page_size: 50 }, "mock-finance-01");
       if (res.status !== 200 || !("items" in res.body)) throw new Error("mock 请求失败");
       expect(res.body.summary).toEqual(summarize(rows));
