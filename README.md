@@ -49,13 +49,43 @@ mock 开关：默认 `VITE_USE_MOCK=1`，接口走浏览器内的同口径 mock�
 
 - 金额全程以「分」存整数，只在渲染层用 `formatFen` 转成千分位两位小数。
 - 基准日 2026-11-30：本周为 2026-11-30（周一）至 2026-12-06（周日）。
-- 三个快捷项：`due_this_week` 到期日落在本周；`overdue` 状态为已逾期；`paid_uninvoiced` 已收大于 0 且未开票。
+- 三个快捷项：`due_this_week` 到期日落在本周；`overdue` **到期日早于今天（Asia/Shanghai 自然日）且未清额大于 0，不读 `status` 字段**（`status=overdue` 只是展示标签）；`paid_uninvoiced` 已收大于 0 且未开票。
+- 逾期口径的边界用例见 `tests/receivables/overdue-rule.spec.ts`：`due_date` 已过但 `status` 仍为 `unpaid` 的分期必须被「已逾期」选中。
 - 导出明细表「应收台账」严格是 1 行表头 + N 行数据；合计另放「合计」工作表，便于对账。
 
 ## 证据
 
-`../docs/` 下保存真实执行输出：`test-report.md`、`checks/quick-filter.log`、`checks/export-rows.txt`、
-`checks/data-scope.log`、截图目录 `screenshots/`。
+`docs/` 下保存真实执行输出：`docs/checks/quick-filter.log`、`docs/checks/export-rows.txt`、`docs/checks/data-scope.log`、
+`docs/checks/shot-raw.json`（截图读回的原始值）、`docs/checks/repo-public.log`（仓库匿名可读核验）、`docs/screenshots/`、`docs/test-report.md`。
+
+## 离线复现步骤（从零到全部证据，严格按顺序）
+
+```bash
+npm install
+npx playwright install chromium            # 仅首次：截图步骤要用的无头浏览器
+npm run build                              # 类型检查 + 生产构建
+npm test                                   # 纯逻辑 / 组件 / 接口联调单测，不需要浏览器
+node scripts/shot-quick-filters.mjs        # 起 vite preview → 逐项点击 → 截图 → 写 docs/checks/shot-raw.json
+node scripts/check-quick-filters.mjs       # 只读 shot-raw.json 与 mock 数据 → 写 docs/checks/quick-filter.log
+npm run check:export                       # 走页面同一个导出函数 → 写 docs/checks/export-rows.txt
+node scripts/verify-repo-public.mjs --out docs/checks/repo-public.log   # 匿名只读 GET，自证仓库公开可读
+```
+
+截图脚本只用 `playwright-core`，它本身不下载浏览器，所以第一次跑之前必须执行一次 `npx playwright install chromium`；
+也可以跳过安装，直接把环境变量 `CHROMIUM_EXECUTABLE` 指向本机已有的 `chrome.exe` 或 `chrome-headless-shell.exe`。
+缺少浏览器时截图脚本**直接报错退出**（打印已查找的路径与上述两种解决办法），不会跳过、也不会用空图代替，
+因此不会产出看起来像证据、实际没有跑过的文件。
+
+## 两层验证的分工（互为补充，不存在循环依赖）
+
+| 层 | 命令 | 管什么 | 不看什么 |
+| --- | --- | --- | --- |
+| 纯逻辑层 | `npm test` | 筛选口径、合计函数、数据范围、导出工作簿结构，直接读 `src/mocks/data/payment-items.json` 与 mock 接口契约 | 不启动页面、不截图 |
+| 页面证据层 | `npm run build` → `node scripts/shot-quick-filters.mjs` → `node scripts/check-quick-filters.mjs` → `npm run check:export` | 真实构建产物在无头浏览器里的渲染结果：条数、首行、合计条、导出行数 | 不重复断言纯逻辑层的口径 |
+
+两层的关系是「同一份 mock 数据、两个不同入口」：纯逻辑层验证函数算得对，页面证据层验证页面**真的按这个函数显示**；
+证据层读的是它在浏览器里抓到的 `shot-raw.json`，不会反过来调用 `npm test` 的任何产物，所以两者既不重复也不循环。
+任一层单独失败都能定位问题：纯逻辑层红了说明口径写错，页面证据层红了说明界面没接上口径。
 
 ## 交付承诺
 

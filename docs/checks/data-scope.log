@@ -1,0 +1,8 @@
+﻿# GET /api/finance/payment-items?page=1&page_size=50，真实 HTTP 请求，Authorization 请求头携带 mock 令牌
+# 字段：account｜role｜scope｜http_status｜api_total｜expected_total｜out_of_scope_rows｜total_match｜no_leak｜first_enterprise｜first_contract_no｜first_row_in_scope｜summary_item_count｜sum_equal｜detail_pages｜detail_rows｜page_total_match
+# account｜role｜scope｜http_status｜api_total｜expected_total｜out_of_scope_rows｜total_match｜no_leak｜first_enterprise｜first_contract_no｜first_row_in_scope｜summary_item_count｜sum_equal｜detail_pages｜detail_rows｜page_total_match
+mock-finance-01｜finance｜全部｜200｜180｜180｜0｜true｜true｜澄海电子分公司·50｜HT-2026-0080｜true｜180｜true｜4｜180｜true
+mock-sales-01｜sales_advisor｜SA01｜200｜59｜59｜0｜true｜true｜白鹭旅游分公司·48｜HT-2026-0078｜true｜59｜true｜2｜59｜true
+mock-sales-02｜sales_advisor｜SA02｜200｜61｜61｜0｜true｜true｜砚山纺织二号店·49｜HT-2026-0079｜true｜61｜true｜2｜61｜true
+mock-member-01｜member_manager｜MM01｜200｜60｜60｜0｜true｜true｜澄海电子分公司·50｜HT-2026-0080｜true｜60｜true｜2｜60｜true
+(no-token)｜anonymous｜-｜401｜0｜0｜0｜false｜true｜-｜-｜false｜0｜true｜0｜0｜true

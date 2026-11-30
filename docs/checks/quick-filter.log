@@ -1,0 +1,9 @@
+﻿# 快捷筛选核对：页面截图的首行与条数 vs 按 mock 数据独立过滤算出的期望值
+# 数据：src/mocks/data/payment-items.json 共 180 条；本周口径 2026-11-30 至 2026-12-06；逾期口径 到期日早于 2026-11-30 且未清额大于 0
+# 采集：scripts/shot-quick-filters.mjs 以无头浏览器打开构建产物，逐个点击快捷按钮后截图并读取首行与合计
+# 字段：filter|expected_count|actual_count|expected_first|actual_first|first_row_match|totals_match|screenshot
+filter|expected_count|actual_count|expected_first|actual_first|first_row_match|totals_match|screenshot
+due_this_week|7|7|嵩阳机械商贸 HT-2026-0021 1 场地租金 2026-12-06 4,530.00 0.00 4,530.00 未收 已开票|嵩阳机械商贸 HT-2026-0021 1 场地租金 2026-12-06 4,530.00 0.00 4,530.00 未收 已开票|true|true|docs/screenshots/quick-due-this-week.png
+overdue|4|4|知野食品智造 HT-2026-0013 1 会员服务费 2026-11-28 2,630.00 0.00 2,630.00 已逾期 未开票|知野食品智造 HT-2026-0013 1 会员服务费 2026-11-28 2,630.00 0.00 2,630.00 已逾期 未开票|true|true|docs/screenshots/quick-overdue.png
+paid_uninvoiced|72|72|砚山纺织二号店·49 HT-2026-0079 2 增值服务费 2029-06-30 3,110.00 467.00 2,643.00 部分收款 未开票|砚山纺织二号店·49 HT-2026-0079 2 增值服务费 2029-06-30 3,110.00 467.00 2,643.00 部分收款 未开票|true|true|docs/screenshots/quick-paid-uninvoiced.png
+# all_ok|true

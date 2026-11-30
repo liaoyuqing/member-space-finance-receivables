@@ -1,0 +1,29 @@
+﻿{
+  "allOk": true,
+  "summary": [
+    {
+      "key": "due_this_week",
+      "label": "本周到期",
+      "expectedTotal": 7,
+      "actualTotal": 7,
+      "firstRowMatch": true,
+      "summaryMatch": true
+    },
+    {
+      "key": "overdue",
+      "label": "已逾期",
+      "expectedTotal": 4,
+      "actualTotal": 4,
+      "firstRowMatch": true,
+      "summaryMatch": true
+    },
+    {
+      "key": "paid_uninvoiced",
+      "label": "已到账未开票",
+      "expectedTotal": 72,
+      "actualTotal": 72,
+      "firstRowMatch": true,
+      "summaryMatch": true
+    }
+  ]
+}

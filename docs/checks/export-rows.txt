@@ -1,0 +1,11 @@
+﻿# 导出行数核对：导出 xlsx 数据行数 vs 当前筛选结果条数，一行一条记录，字段以 | 分隔
+# 字段：scenario|query|expected_count|export_row_count|detail_sheet_rows|header_rows|data_rows|audit_records|audit_row_count|total_sheet_rows|count_match|sheet_match|audit_match
+# 口径：expected_count=接口同条件全量条数；export_row_count=导出函数返回条数；detail_sheet_rows=明细表实际行数；data_rows=明细表实际行数-表头 1 行；audit_row_count=审计记录的 row_count，无记录时写 -1
+# scenario|query|expected_count|export_row_count|detail_sheet_rows|header_rows|data_rows|audit_records|audit_row_count|total_sheet_rows|count_match|sheet_match|audit_match
+all|all|180|180|181|1|180|1|180|2|true|true|true
+due_this_week|due_this_week|7|7|8|1|7|1|7|2|true|true|true
+overdue|overdue|4|4|5|1|4|1|4|2|true|true|true
+paid_uninvoiced|paid_uninvoiced|72|72|73|1|72|1|72|2|true|true|true
+sales_advisor_own|all|59|59|60|1|59|1|59|2|true|true|true
+no_match|enterprise|0|0|1|1|0|1|0|2|true|true|true
+# 结论全部一致：true

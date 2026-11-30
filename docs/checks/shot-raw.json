@@ -1,0 +1,95 @@
+﻿{
+  "today": "2026-11-30",
+  "shots": [
+    {
+      "key": "due_this_week",
+      "label": "本周到期",
+      "file": "quick-due-this-week.png",
+      "renderedRows": 7,
+      "total": 7,
+      "firstRow": [
+        "嵩阳机械商贸",
+        "HT-2026-0021",
+        "1",
+        "场地租金",
+        "2026-12-06",
+        "4,530.00",
+        "0.00",
+        "4,530.00",
+        "未收",
+        "已开票",
+        "招商顾问 · 柴望之",
+        "会员经理 · 苏拾一"
+      ],
+      "summary": {
+        "item_count": "7",
+        "receivable_amount": "21,310.00",
+        "received_amount": "15,550.00",
+        "outstanding_amount": "5,760.00"
+      },
+      "activeQuick": "due_this_week",
+      "today": "2026-11-30",
+      "previewUrlPath": "/finance/receivables"
+    },
+    {
+      "key": "overdue",
+      "label": "已逾期",
+      "file": "quick-overdue.png",
+      "renderedRows": 4,
+      "total": 4,
+      "firstRow": [
+        "知野食品智造",
+        "HT-2026-0013",
+        "1",
+        "会员服务费",
+        "2026-11-28",
+        "2,630.00",
+        "0.00",
+        "2,630.00",
+        "已逾期",
+        "未开票",
+        "招商顾问 · 陈立在",
+        "会员经理 · 顾青汀"
+      ],
+      "summary": {
+        "item_count": "4",
+        "receivable_amount": "11,020.00",
+        "received_amount": "0.00",
+        "outstanding_amount": "11,020.00"
+      },
+      "activeQuick": "overdue",
+      "today": "2026-11-30",
+      "previewUrlPath": "/finance/receivables"
+    },
+    {
+      "key": "paid_uninvoiced",
+      "label": "已到账未开票",
+      "file": "quick-paid-uninvoiced.png",
+      "renderedRows": 50,
+      "total": 72,
+      "firstRow": [
+        "砚山纺织二号店·49",
+        "HT-2026-0079",
+        "2",
+        "增值服务费",
+        "2029-06-30",
+        "3,110.00",
+        "467.00",
+        "2,643.00",
+        "部分收款",
+        "未开票",
+        "招商顾问 · 韩雪铜",
+        "会员经理 · 苏拾一"
+      ],
+      "summary": {
+        "item_count": "72",
+        "receivable_amount": "178,650.00",
+        "received_amount": "128,853.00",
+        "outstanding_amount": "49,797.00"
+      },
+      "activeQuick": "paid_uninvoiced",
+      "today": "2026-11-30",
+      "previewUrlPath": "/finance/receivables"
+    }
+  ]
+}

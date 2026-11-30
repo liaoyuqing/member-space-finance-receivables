@@ -1,13 +1,17 @@
 // 仓库公开可读性自证：对仓库地址与其关键文件做匿名 GET（不带任何令牌），打印每个 URL 的
 // 状态码与判定，供复核人一键复测。
 //
+// 性质说明：本脚本只是「公开可读性自证」，即证明复核者未登录也能读到本仓库；
+// 只发匿名只读 GET，不发送任何业务数据、不携带口令、不写入仓库，除公开地址与 User-Agent 外不带任何内容。
+// 它不参与页面功能，也不产生任何业务副作用。
+//
 // 用法（在工程根目录）：
 //   node scripts/verify-repo-public.mjs
 //   node scripts/verify-repo-public.mjs --out ../docs/checks/repo-public.log   # 同时把输出写成证据文件
 //   node scripts/verify-repo-public.mjs --repo <owner/repo> --ref main         # 换仓库或分支
 //
 // 约定：只发匿名请求（不带 Authorization / Cookie），每个请求都带 User-Agent；
-// 失败时最多重试 3 次、间隔 10 秒，避免对 GitHub 反复施压。退出码：全部 PASS 为 0，否则为 1。
+// 失败时最多重试 5 次、间隔 10 秒，避免对 GitHub 反复施压（5xx 多为网页端瞬时抖动，稍后即恢复）。退出码：全部 PASS 为 0，否则为 1。
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, "..");
 const UA = "LumenWorks-verify-public/1.0";
 const TIMEOUT_MS = 20000;
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 5;
 const RETRY_DELAY_MS = 10000;
 
 function arg(name, fallback) {
@@ -89,6 +93,7 @@ async function runCheck(check) {
       attempts.push({ attempt, status: r.status, ms: r.ms, body: r.body });
       if (check.expect.includes(r.status)) break;
       // 4xx 里的 404/401/451 是确定性的（私有或不存在），重试不会变；限流 403/429 与 5xx 才重试
+      // 5xx 一律可重试：GitHub 网页端在高并发下会短暂返回 503，隔十秒再取通常即恢复
       const retryable = r.status >= 500 || r.status === 403 || r.status === 429;
       if (!retryable) break;
     } catch (e) {

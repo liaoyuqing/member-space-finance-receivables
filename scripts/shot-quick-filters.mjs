@@ -50,7 +50,19 @@ function findChromium() {
       }
     }
   }
-  throw new Error("未找到可用的 Chromium，请设置环境变量 CHROMIUM_EXECUTABLE");
+  // 找不到浏览器时不做任何降级：给出可照做的安装步骤后直接失败，绝不产出空截图或跳过。
+  const searched = roots.map((r) => "  " + join(r, "chromium-*", "chrome-win64", "chrome.exe")).join("\n");
+  throw new Error(
+    [
+      "未找到可用的 Chromium，截图步骤无法进行（不会跳过、不会用空图代替）。",
+      "已查找的位置：",
+      searched,
+      "解决办法二选一：",
+      "  1) 在本机安装浏览器：npx playwright install chromium",
+      "  2) 已有浏览器时直接指定路径：设置环境变量 CHROMIUM_EXECUTABLE 指向 chrome.exe 或 chrome-headless-shell.exe",
+      "安装完成后再执行：npm run shot:quick"
+    ].join("\n")
+  );
 }
 
 async function readState(page) {
